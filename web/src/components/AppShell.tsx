@@ -130,18 +130,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {auth.user && (
             <div className="user-bar">
-              <span
-                className={
-                  socketState === 'connected'
-                    ? 'socket-pill socket-online'
-                    : 'socket-pill socket-offline'
-                }
-                title="Статус соединения реального времени Socket.IO"
-              >
-                {socketState === 'connected'
-                  ? 'Socket: онлайн'
-                  : 'Socket: отключен'}
-              </span>
               <span className="user-chip">
                 {auth.user.displayName} ({roleLabel(auth.user.role)})
               </span>
