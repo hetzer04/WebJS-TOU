@@ -1,0 +1,19 @@
+{
+  "name": "studytrack-prisma-read",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "prisma generate",
+    "generate": "prisma generate",
+    "start": "prisma generate && node index.mjs"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "dotenv": "^16.4.7",
+    "mongoose": "^8.9.5"
+  },
+  "devDependencies": {
+    "prisma": "^5.22.0"
+  }
+}

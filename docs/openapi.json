@@ -1,0 +1,1368 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "HealthController_health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "summary": "Регистрация нового студента",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Учетная запись создана"
+          },
+          "400": {
+            "description": "Ошибка валидации полей"
+          },
+          "409": {
+            "description": "Email уже зарегистрирован"
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "summary": "Вход по email и паролю (выдает JWT на 60 минут)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешный вход"
+          },
+          "401": {
+            "description": "Неверный email или пароль"
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "summary": "Завершение сеанса (клиент очищает JWT из памяти и закрывает Socket)",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Сеанс завершен без тела ответа"
+          }
+        },
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "summary": "Профиль текущего авторизованного пользователя",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Данные пользователя"
+          },
+          "401": {
+            "description": "Не выполнен вход"
+          }
+        },
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "operationId": "CoursesController_listCategories",
+        "summary": "Список категорий курсов с поддержкой parentId",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeArchived",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "CoursesController_createCategory",
+        "summary": "Создание категории курса преподавателем или администратором",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/categories/{id}": {
+      "patch": {
+        "operationId": "CoursesController_updateCategory",
+        "summary": "Обновление или архивирование категории с проверкой version",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/courses": {
+      "get": {
+        "operationId": "CoursesController_listCourses",
+        "summary": "Мои курсы (преподавателю — свои, студенту — зачисленные)",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Поиск по названию или коду курса",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "active",
+                "archived"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "createdAt_desc",
+                "createdAt_asc",
+                "title_asc"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список курсов с пагинацией items/page/limit/total"
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "CoursesController_createCourse",
+        "summary": "Создание нового курса преподавателем",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Курс создан"
+          },
+          "403": {
+            "description": "Запрещено для роли student"
+          },
+          "409": {
+            "description": "Код курса уже занят"
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/courses/{id}": {
+      "get": {
+        "operationId": "CoursesController_getCourse",
+        "summary": "Карточка курса (кешируется на 60 сек с очисткой при изменении)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Детали курса"
+          },
+          "404": {
+            "description": "Курс не найден или нет доступа"
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "CoursesController_updateCourse",
+        "summary": "Редактирование курса с оптимистичной проверкой version",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCourseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Курс обновлен, кеш очищен"
+          },
+          "409": {
+            "description": "Конфликт версий (VERSION_CONFLICT)"
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/courses/{id}/enrollments": {
+      "get": {
+        "operationId": "CoursesController_listEnrollments",
+        "summary": "Список зачислений студентов на курс преподавателя",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "CoursesController_enrollStudent",
+        "summary": "Зачисление студента на курс преподавателем",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrollStudentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Студент зачислен"
+          },
+          "409": {
+            "description": "Студент уже активно зачислен (ALREADY_ENROLLED)"
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/courses/{id}/enrollments/{enrollmentId}": {
+      "delete": {
+        "operationId": "CoursesController_dropEnrollment",
+        "summary": "Отмена зачисления студента с указанием причины",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "enrollmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DropEnrollmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/courses/{id}/assignments": {
+      "get": {
+        "operationId": "CoursesController_listAssignments",
+        "summary": "Список учебных заданий курса",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "published",
+                "closed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "dueAt_asc",
+                "dueAt_desc",
+                "createdAt_desc"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "CoursesController_createAssignment",
+        "summary": "Создание задания курса с вложенным объектом параметров",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Задание создано"
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assignments/{id}": {
+      "get": {
+        "operationId": "CoursesController_getAssignment",
+        "summary": "Карточка учебного задания",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Детали задания"
+          },
+          "404": {
+            "description": "Задание не найдено или чужой курс"
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "CoursesController_updateAssignmentStatus",
+        "summary": "Закрытие/открытие приема работ по заданию (с проверкой version)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAssignmentStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Courses, Categories & Assignments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assignments/{id}/submissions": {
+      "post": {
+        "operationId": "SubmissionsController_createSubmission",
+        "summary": "Главная команда: отправка новой версии текста работы студентом (транзакция с guardVersion)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSubmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Новая версия работы успешно сохранена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "id": "675000000000000000000101",
+                    "assignmentId": "675000000000000000000051",
+                    "courseId": "675000000000000000000011",
+                    "authorId": "675000000000000000000003",
+                    "authorName": "Алия Сарсенова",
+                    "authorEmail": "aliya@studytrack.kz",
+                    "versionNumber": 2,
+                    "content": "Исправленная схема индексов и проверена транзакция Replica Set.",
+                    "submittedAt": "2026-12-03T04:00:00.000Z",
+                    "isLate": false,
+                    "status": "submitted",
+                    "currentScore": null,
+                    "maxScore": 100,
+                    "feedback": "",
+                    "gradedAt": null,
+                    "version": 1
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Отказ по предметному правилу: лимит попыток исчерпан, прием закрыт или запрещена просрочка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "error": {
+                      "code": "MAX_ATTEMPTS_EXCEEDED",
+                      "message": "Исчерпан лимит попыток по заданию (максимум 3)"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Submissions & Grades"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "SubmissionsController_listSubmissions",
+        "summary": "Версии работ по заданию (студенту — свои и текущий итог, преподавателю — все работы курса)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "submitted",
+                "graded"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "isLate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Submissions & Grades"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/submissions/{id}/grade": {
+      "post": {
+        "operationId": "SubmissionsController_gradeSubmission",
+        "summary": "Оценка конкретной версии работы преподавателем (совместное обновление версии и истории оценок)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradeSubmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Оценка выставлена и записана в историю grades"
+          },
+          "400": {
+            "description": "Балл вне диапазона 0..maxScore или не указана причина пересмотра"
+          }
+        },
+        "tags": [
+          "Submissions & Grades"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/submissions/{id}/grades": {
+      "get": {
+        "operationId": "SubmissionsController_listSubmissionGrades",
+        "summary": "История выставленных оценок для конкретной версии работы",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Submissions & Grades"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/results/my": {
+      "get": {
+        "operationId": "SubmissionsController_getMyResults",
+        "summary": "Личные результаты студента (расчет по последней оцененной версии каждого задания)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Submissions & Grades"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/courses/{id}/report": {
+      "get": {
+        "operationId": "ReportsController_getCourseReport",
+        "summary": "Отчет курса: сдаваемость/просрочки + сводка средних оценок через report-service (период до 90 дней)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM-DD или ISO 8601 с TZ",
+            "schema": {
+              "example": "2026-10-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM-DD или ISO 8601 с TZ (период <= 90 дней)",
+            "schema": {
+              "example": "2026-12-25",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сводный отчет курса"
+          },
+          "400": {
+            "description": "Период превышает 90 дней или неверный формат даты"
+          },
+          "503": {
+            "description": "Вспомогательный report-service временно недоступен"
+          }
+        },
+        "tags": [
+          "Reports & CSV Stream"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reports/export.csv": {
+      "get": {
+        "operationId": "ReportsController_exportCsv",
+        "summary": "Потоковая выгрузка CSV через курсор MongoDB и pipeline (с экранированием формул)",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM-DD или ISO 8601 с TZ",
+            "schema": {
+              "example": "2026-10-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM-DD или ISO 8601 с TZ (период <= 90 дней)",
+            "schema": {
+              "example": "2026-12-25",
+              "type": "string"
+            }
+          },
+          {
+            "name": "courseId",
+            "required": true,
+            "in": "query",
+            "description": "ID курса для выгрузки отчета CSV",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Поток text/csv"
+          }
+        },
+        "tags": [
+          "Reports & CSV Stream"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "StudyTrack REST API",
+    "description": "Учет учебных заданий и результатов (ТЗ №06). Единый контракт ошибок { error: { code, message, fields } }.",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "example": "Алия Сарсенова",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "email": {
+            "type": "string",
+            "example": "aliya.student@studytrack.kz"
+          },
+          "password": {
+            "type": "string",
+            "example": "StudentPass2026!",
+            "minLength": 10,
+            "maxLength": 72
+          }
+        },
+        "required": [
+          "displayName",
+          "email",
+          "password"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "teacher@studytrack.kz"
+          },
+          "password": {
+            "type": "string",
+            "example": "TeacherPass2026!"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "CreateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Веб-разработка и серверные системы",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "slug": {
+            "type": "string",
+            "example": "web-backend",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "parentId": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "slug"
+        ]
+      },
+      "UpdateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number",
+            "description": "Текущая версия документа для контроля конкурентности",
+            "example": 1
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "CreateCourseDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Веб-программирование на TypeScript и NestJS",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "example": "Практический курс по разработке fullstack-систем",
+            "maxLength": 4000
+          },
+          "code": {
+            "type": "string",
+            "example": "JS-306",
+            "minLength": 3,
+            "maxLength": 24
+          },
+          "categoryId": {
+            "type": "string",
+            "example": "675000000000000000000001"
+          },
+          "startDate": {
+            "type": "string",
+            "example": "2026-09-01",
+            "description": "Календарная дата начала курса YYYY-MM-DD"
+          }
+        },
+        "required": [
+          "title",
+          "code",
+          "categoryId",
+          "startDate"
+        ]
+      },
+      "UpdateCourseDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "Ожидаемая версия курса (optimistic lock)"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "EnrollStudentDto": {
+        "type": "object",
+        "properties": {
+          "studentEmail": {
+            "type": "string",
+            "example": "aliya@studytrack.kz",
+            "description": "Email зачисляемого студента"
+          }
+        },
+        "required": [
+          "studentEmail"
+        ]
+      },
+      "DropEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Перевод студента в другую академическую группу",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "AssignmentParamsDto": {
+        "type": "object",
+        "properties": {
+          "allowLate": {
+            "type": "boolean",
+            "example": true,
+            "default": true
+          },
+          "maxAttempts": {
+            "type": "number",
+            "example": 5,
+            "minimum": 1,
+            "maximum": 20
+          },
+          "minLength": {
+            "type": "number",
+            "example": 20,
+            "minimum": 1,
+            "maximum": 2000
+          },
+          "formatHint": {
+            "type": "string",
+            "example": "Опишите решение и приложите выводы по проверке",
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "allowLate",
+          "maxAttempts",
+          "minLength"
+        ]
+      },
+      "CreateAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Лабораторная №1: Схемы Mongoose и индексы",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "example": "Составьте схему коллекций, уникальные индексы и обоснуйте выбор.",
+            "minLength": 5,
+            "maxLength": 4000
+          },
+          "dueAt": {
+            "type": "string",
+            "example": "2026-12-20T18:59:00.000Z",
+            "description": "ISO 8601 с часовым поясом"
+          },
+          "maxScore": {
+            "type": "number",
+            "example": 100,
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "params": {
+            "$ref": "#/components/schemas/AssignmentParamsDto"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "dueAt",
+          "maxScore",
+          "params"
+        ]
+      },
+      "UpdateAssignmentStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "closed"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "status",
+          "version"
+        ]
+      },
+      "CreateSubmissionDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "example": "Реализованы коллекции users, courses, assignments, submissions и grades с транзакцией Replica Set.",
+            "minLength": 1,
+            "maxLength": 10000
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "GradeSubmissionDto": {
+        "type": "object",
+        "properties": {
+          "score": {
+            "type": "number",
+            "example": 92,
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "feedback": {
+            "type": "string",
+            "example": "Отличная проработка индексов и транзакций!",
+            "maxLength": 2000
+          },
+          "reason": {
+            "type": "string",
+            "description": "Причина изменения уже выставленной оценки (при переоценке версии)",
+            "maxLength": 300
+          },
+          "expectedVersion": {
+            "type": "number",
+            "description": "Ожидаемая версия записи работы для защиты от гонки"
+          }
+        },
+        "required": [
+          "score"
+        ]
+      }
+    }
+  }
+}

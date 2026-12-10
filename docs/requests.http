@@ -1,0 +1,149 @@
+@apiUrl = http://localhost:4000
+@reportUrl = http://127.0.0.1:4001
+@token = REPLACE_WITH_JWT_FROM_LOGIN
+@courseId = REPLACE_WITH_COURSE_ID
+@assignmentId = REPLACE_WITH_ASSIGNMENT_ID
+@submissionId = REPLACE_WITH_SUBMISSION_ID
+
+### 1. Регистрация нового студента (201)
+POST {{apiUrl}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "displayName": "Нурлан Садыков",
+  "email": "nurlan@studytrack.kz",
+  "password": "StudentPass2026!"
+}
+
+### 2. Вход преподавателя (200)
+POST {{apiUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "teacher@studytrack.kz",
+  "password": "TeacherPass2026!"
+}
+
+### 3. Проверка текущего профиля (200)
+GET {{apiUrl}}/api/v1/auth/me
+Authorization: Bearer {{token}}
+
+### 4. Список категорий с parentId (200)
+GET {{apiUrl}}/api/v1/categories?page=1&limit=20
+Authorization: Bearer {{token}}
+
+### 5. Мои курсы с поиском и фильтром (200)
+GET {{apiUrl}}/api/v1/courses?page=1&limit=20&status=active&q=JS
+Authorization: Bearer {{token}}
+
+### 6. Создание курса преподавателем (201)
+POST {{apiUrl}}/api/v1/courses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Серверная архитектура на Node.js",
+  "description": "Практический курс с транзакциями MongoDB Replica Set",
+  "code": "NODE-310",
+  "categoryId": "675000000000000000000001",
+  "startDate": "2026-12-03"
+}
+
+### 7. Зачисление студента на курс (201 / повтор -> 409 ALREADY_ENROLLED)
+POST {{apiUrl}}/api/v1/courses/{{courseId}}/enrollments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "studentEmail": "aliya@studytrack.kz"
+}
+
+### 8. Создание задания курса с вложенным объектом params (201)
+POST {{apiUrl}}/api/v1/courses/{{courseId}}/assignments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Практическая работа №1: Индексы и кэш",
+  "description": "Обоснуйте составной индекс и измерьте explain(executionStats).",
+  "dueAt": "2026-12-25T18:59:00+05:00",
+  "maxScore": 100,
+  "params": {
+    "allowLate": true,
+    "maxAttempts": 3,
+    "minLength": 20,
+    "formatHint": "Текстовое описание + таблица замеров"
+  }
+}
+
+### 9. Главная команда (успех 201): отправка новой версии текста работы студентом
+POST {{apiUrl}}/api/v1/assignments/{{assignmentId}}/submissions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "content": "Выполнено сравнение COLLSCAN и IXSCAN на 1200 записях, добавлен ограниченный кеш на 100 ключей."
+}
+
+### 10. Главная команда (ошибочный пример 400): текст короче minLength
+POST {{apiUrl}}/api/v1/assignments/{{assignmentId}}/submissions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "content": "Коротко"
+}
+
+### 11. Оценка конкретной версии преподавателем (200)
+POST {{apiUrl}}/api/v1/submissions/{{submissionId}}/grade
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "score": 95,
+  "feedback": "Все предметные ограничения и транзакция проверены корректно."
+}
+
+### 12. Отчет курса за период до 90 дней (200 или 503 при остановленном report-service)
+GET {{apiUrl}}/api/v1/courses/{{courseId}}/report?from=2026-10-15&to=2026-12-25
+Authorization: Bearer {{token}}
+
+### 13. Потоковая выгрузка CSV-отчета (200 text/csv)
+GET {{apiUrl}}/api/v1/reports/export.csv?courseId={{courseId}}&from=2026-10-15&to=2026-12-25
+Authorization: Bearer {{token}}
+
+### 14. GraphQL Query #1: myCourses(page)
+POST {{apiUrl}}/graphql
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "query": "query($page: Int!) { myCourses(page: $page, limit: 10) { page total items { id code title categoryName teacherName } } }",
+  "variables": { "page": 1 }
+}
+
+### 15. GraphQL Query #2: assignment(id) с версиями и эффективным баллом
+POST {{apiUrl}}/graphql
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "query": "query($id: ID!) { assignment(id: $id) { id title maxScore effectiveScore params { allowLate maxAttempts } submissions { versionNumber isLate status currentScore } } }",
+  "variables": { "id": "{{assignmentId}}" }
+}
+
+### 16. Внутренний контракт report-service: проверка здоровья и сводки
+GET {{reportUrl}}/health
+
+###
+POST {{reportUrl}}/summary
+Content-Type: application/json
+X-Internal-Key: studytrack-internal-report-key-2026
+
+{
+  "facts": [
+    { "group": "Задание 1", "value": 92 },
+    { "group": "Задание 1", "value": 88 },
+    { "group": "Задание 1", "value": 95 }
+  ]
+}

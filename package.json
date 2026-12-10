@@ -1,0 +1,23 @@
+{
+  "name": "studytrack-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StudyTrack — Учет учебных заданий и результатов (ТЗ №06)",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "install:all": "npm --prefix report-service install && npm --prefix api install && npm --prefix web install && npm --prefix scripts/prisma-read install",
+    "db:rs": "node scripts/start-local-rs.mjs",
+    "seed": "npm --prefix api run seed",
+    "explain": "npm --prefix api run explain",
+    "prisma:read": "npm --prefix scripts/prisma-read run start",
+    "typecheck": "npm --prefix report-service run typecheck && npm --prefix api run typecheck && npm --prefix web run typecheck",
+    "lint": "npm --prefix report-service run lint && npm --prefix api run lint && npm --prefix web run lint",
+    "test": "npm --prefix api run test",
+    "build": "npm --prefix report-service run build && npm --prefix api run build && npm --prefix web run build",
+    "start:report": "npm --prefix report-service run start",
+    "start:api": "npm --prefix api run start:prod",
+    "start:web": "npm --prefix web run start"
+  }
+}

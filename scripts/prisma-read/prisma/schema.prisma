@@ -1,0 +1,25 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGODB_URI")
+}
+
+// Сопоставление предметной коллекции categories из Mongoose:
+// 1) _id (MongoDB ObjectId) отображается в строковое поле id через @id @default(auto()) @map("_id") @db.ObjectId
+// 2) parentId (ссылка ObjectId на родительскую категорию) отображается через @db.ObjectId
+// 3) @@map("categories") явно привязывает модель Category к реальной коллекции Mongoose "categories"
+model Category {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  slug      String   @unique
+  parentId  String?  @db.ObjectId
+  archived  Boolean  @default(false)
+  version   Int      @default(1)
+  createdAt DateTime @db.Date
+  updatedAt DateTime @db.Date
+
+  @@map("categories")
+}
